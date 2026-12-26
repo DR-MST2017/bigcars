@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIG CARS — Gestion de flotte automobile</title>
+<meta name="description" content="BIG CARS : application Android de gestion de flotte.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
+<!-- Favicon SVG inline (même logo) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='30' r='22' fill='none' stroke='%23ffd166' stroke-width='5'/%3E%3Ccircle cx='32' cy='30' r='7' fill='%23ffd166'/%3E%3Crect x='30' y='34' width='4' height='16' rx='2' fill='%23ffd166'/%3E%3Crect x='14' y='28' width='12' height='4' rx='2' fill='%23ffd166'/%3E%3Crect x='38' y='28' width='12' height='4' rx='2' fill='%23ffd166'/%3E%3C/svg%3E">
+
+<style>
+  :root{
+    --bg:#0b1020;--card:#15203b;--line:rgba(255,255,255,.08);
+    --text:#eaf0ff;--muted:#9aa8c7;--brand:#2f7cff;--brand2:#00d4ff;
+    --green:#22c55e;--red:#ef4444;--radius:18px;--max:1180px;
+    --wa:#25D366;--wa-dark:#128C7E;
+    --gold1:#ffe9a8;--gold2:#ffd166;--gold3:#c9962e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,#1b2b5a 0%,transparent 60%),
+               radial-gradient(900px 500px at 0% 20%,#10203f 0%,transparent 55%),
+               var(--bg);
+    color:var(--text);line-height:1.6;overflow-x:hidden;
+  }
+  body[dir="rtl"]{font-family:"Segoe UI","Tahoma","Arial",system-ui,sans-serif;line-height:1.7}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+
+  /* ---------- LOGO SVG ---------- */
+  .brand-logo{display:inline-flex;align-items:center;gap:12px;text-decoration:none}
+  .brand-logo svg{display:block;height:54px;width:auto;filter:drop-shadow(0 6px 16px rgba(255,209,102,.35))}
+  .brand-logo .brand-text{display:flex;flex-direction:column;line-height:1}
+  .brand-logo .brand-text b{
+    font-size:1.18rem;font-weight:800;letter-spacing:1px;
+    background:linear-gradient(90deg,var(--gold1),var(--gold2),var(--gold3));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .brand-logo .brand-text small{
+    font-size:.58rem;letter-spacing:2.5px;color:var(--muted);
+    margin-top:4px;font-weight:600;
+  }
+  body[dir="rtl"] .brand-logo .brand-text small{letter-spacing:1px}
+
+  /* ---------- NAV ---------- */
+  header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(11,16,32,.72);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:76px}
+  nav.links{display:flex;gap:28px}
+  nav.links a{color:var(--muted);text-decoration:none;font-size:.94rem;transition:.2s;white-space:nowrap}
+  nav.links a:hover{color:#fff}
+  .nav-right{display:flex;align-items:center;gap:10px}
+  .lang-switch{display:flex;gap:4px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:4px}
+  .lang-switch button{padding:6px 12px;border-radius:7px;border:0;background:transparent;color:var(--muted);font-size:.8rem;font-weight:700;cursor:pointer;transition:.2s;font-family:inherit}
+  .lang-switch button:hover{color:#fff}
+  .lang-switch button.active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+  .nav-cta{padding:10px 18px;border-radius:10px;text-decoration:none;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:600;font-size:.9rem;box-shadow:0 8px 24px rgba(47,124,255,.35);transition:.2s;white-space:nowrap}
+  .nav-cta:hover{transform:translateY(-2px)}
+  .wa-icon-btn{
+    width:42px;height:42px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--wa),var(--wa-dark));
+    color:#fff;text-decoration:none;border:0;cursor:pointer;
+    box-shadow:0 8px 22px rgba(37,211,102,.35);transition:.2s;
+  }
+  .wa-icon-btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(37,211,102,.5)}
+  .wa-icon-btn svg{width:22px;height:22px}
+  .burger{display:none;background:none;border:0;color:#fff;font-size:1.6rem;cursor:pointer}
+
+  /* ---------- HERO ---------- */
+  .hero{position:relative;padding:90px 0 80px}
+  .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.35);color:#ffe9a8;font-size:.8rem;font-weight:600;letter-spacing:.4px;margin-bottom:22px}
+  .badge .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+  h1{font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.1;font-weight:800;letter-spacing:-1px;margin-bottom:20px}
+  body[dir="rtl"] h1{line-height:1.25;letter-spacing:-.5px}
+  h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold1),var(--gold2),var(--gold3));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.lead{color:var(--muted);font-size:1.08rem;max-width:540px;margin-bottom:34px}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:30px}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:15px 26px;border-radius:12px;text-decoration:none;font-weight:700;font-size:1rem;transition:.22s;cursor:pointer;border:0;font-family:inherit}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 12px 32px rgba(47,124,255,.45)}
+  .btn-primary:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(47,124,255,.55)}
+  .btn-ghost{background:rgba(255,255,255,.05);color:var(--text);border:1px solid var(--line)}
+  .btn-ghost:hover{background:rgba(255,255,255,.1)}
+  .btn-wa{background:linear-gradient(135deg,var(--wa),var(--wa-dark));color:#fff;box-shadow:0 12px 32px rgba(37,211,102,.4)}
+  .btn-wa:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(37,211,102,.55)}
+  .btn-wa svg{width:20px;height:20px}
+  .meta{display:flex;gap:26px;flex-wrap:wrap;color:var(--muted);font-size:.86rem}
+  .meta b{color:#fff;display:block;font-size:1.05rem}
+
+  .phone-wrap{display:flex;justify-content:center}
+  .phone{width:290px;height:590px;border-radius:44px;background:linear-gradient(160deg,#1a2748,#0c1428);border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 0 0 8px #0a1226;position:relative;overflow:hidden}
+  .phone::before{content:"";position:absolute;top:14px;left:50%;transform:translateX(-50%);width:90px;height:22px;border-radius:999px;background:#050914;z-index:2}
+  .screen{position:absolute;inset:8px;border-radius:36px;overflow:hidden;background:#0d1730;padding:56px 18px 18px}
+  .app-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .app-title{font-weight:800;font-size:1rem;color:#fff}
+  .app-title span{color:var(--gold2)}
+  .bell{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:.9rem;position:relative}
+  .bell::after{content:"";position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+  .stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .stat .lbl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+  .stat .val{font-size:1.5rem;font-weight:800;margin-top:4px}
+  .stat .val small{font-size:.75rem;color:var(--muted);font-weight:500}
+  .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
+  .bar i{display:block;height:100%;width:72%;border-radius:99px;background:linear-gradient(90deg,var(--gold2),var(--gold1))}
+  .mini-row{display:flex;gap:10px}
+  .mini{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .mini .n{font-weight:800;font-size:1.1rem}
+  .mini .t{font-size:.65rem;color:var(--muted)}
+
+  /* ---------- SECTIONS ---------- */
+  section{padding:84px 0}
+  .sec-head{text-align:center;max-width:680px;margin:0 auto 52px}
+  .eyebrow{color:var(--gold2);font-weight:700;font-size:.8rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+  .sec-head h2{font-size:clamp(1.8rem,3.6vw,2.6rem);font-weight:800;letter-spacing:-.6px;margin-bottom:14px}
+  .sec-head p{color:var(--muted)}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:var(--radius);padding:26px;transition:.25s}
+  .card:hover{transform:translateY(-4px);border-color:rgba(255,209,102,.45);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  .ico{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:1.3rem;margin-bottom:16px;background:rgba(255,209,102,.15);border:1px solid rgba(255,209,102,.3)}
+  .card h3{font-size:1.06rem;margin-bottom:8px}
+  .card p{color:var(--muted);font-size:.92rem}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .role{border-radius:var(--radius);padding:32px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(47,124,255,.10),rgba(255,255,255,.02))}
+  .role.admin{background:linear-gradient(160deg,rgba(255,209,102,.10),rgba(255,255,255,.02))}
+  .role h3{font-size:1.3rem;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+  .role ul{list-style:none;display:grid;gap:10px}
+  .role li{display:flex;gap:10px;color:var(--muted);font-size:.93rem}
+  .role li::before{content:"✓";color:var(--green);font-weight:800}
+  .langs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .lang{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;text-align:center}
+  .lang .flag{font-size:2rem;margin-bottom:10px}
+  .lang h4{font-size:1rem;margin-bottom:6px}
+  .lang p{color:var(--muted);font-size:.84rem}
+  .download{background:linear-gradient(135deg,rgba(255,209,102,.16),rgba(47,124,255,.10));border:1px solid rgba(255,209,102,.35);border-radius:26px;padding:54px 40px;text-align:center;position:relative;overflow:hidden}
+  .download::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 200px at 50% 0%,rgba(255,209,102,.28),transparent 70%);pointer-events:none}
+  .dl-logo{margin:0 auto 16px;position:relative;z-index:1}
+  .dl-logo svg{height:130px;width:auto;display:block;margin:0 auto;filter:drop-shadow(0 10px 30px rgba(255,209,102,.45))}
+  .dl-logo .dl-brand{margin-top:8px;text-align:center}
+  .dl-logo .dl-brand b{
+    font-size:1.9rem;font-weight:900;letter-spacing:3px;
+    background:linear-gradient(90deg,var(--gold1),var(--gold2),var(--gold3));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .dl-logo .dl-brand small{display:block;font-size:.7rem;letter-spacing:5px;color:var(--muted);margin-top:6px;font-weight:600}
+  .download h2{font-size:clamp(1.6rem,3.4vw,2.3rem);font-weight:800;margin-bottom:12px;position:relative}
+  .download p{color:var(--muted);max-width:560px;margin:0 auto 28px;position:relative}
+  .dl-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;position:relative;z-index:1}
+  .dl-btn{display:inline-flex;align-items:center;gap:12px;padding:18px 34px;border-radius:14px;text-decoration:none;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:800;font-size:1.05rem;box-shadow:0 16px 40px rgba(47,124,255,.5);transition:.25s}
+  .dl-btn:hover{transform:translateY(-3px) scale(1.02)}
+  .dl-btn svg{width:22px;height:22px}
+  .dl-btn-aab{background:linear-gradient(135deg,#22c55e,#0f9d58);box-shadow:0 16px 40px rgba(34,197,94,.45)}
+  .dl-btn-ipa{background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 16px 40px rgba(139,92,246,.45)}
+  .dl-btn-wa{display:inline-flex;align-items:center;gap:12px;padding:18px 34px;border-radius:14px;text-decoration:none;background:linear-gradient(135deg,var(--wa),var(--wa-dark));color:#fff;font-weight:800;font-size:1.05rem;box-shadow:0 16px 40px rgba(37,211,102,.45);transition:.25s;border:0;cursor:pointer;font-family:inherit}
+  .dl-btn-wa:hover{transform:translateY(-3px) scale(1.02)}
+  .dl-btn-wa svg{width:22px;height:22px}
+  .dl-note{margin-top:18px;font-size:.82rem;color:var(--muted);position:relative}
+  .dl-note code{background:rgba(255,255,255,.08);padding:2px 8px;border-radius:6px;color:#ffe9a8}
+  .sec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .sec-item{text-align:center;padding:24px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+  .sec-item .ic{font-size:1.6rem;margin-bottom:10px}
+  .sec-item h4{font-size:.95rem;margin-bottom:6px}
+  .sec-item p{color:var(--muted);font-size:.82rem}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:step}
+  .step{position:relative;padding:28px 24px 24px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+  .step::before{counter-increment:step;content:counter(step);position:absolute;top:-16px;inset-inline-start:24px;width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#c9962e,#ffd166);color:#1a1300;display:grid;place-items:center;font-weight:800;font-size:.95rem;box-shadow:0 8px 20px rgba(255,209,102,.4)}
+  .step h4{margin:10px 0 8px;font-size:1rem}
+  .step p{color:var(--muted);font-size:.88rem}
+  footer{border-top:1px solid var(--line);padding:40px 0;margin-top:40px}
+  .foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+  .foot p{color:var(--muted);font-size:.85rem}
+  .foot a{color:var(--muted);text-decoration:none;font-size:.85rem;margin-inline-start:18px}
+  .foot a:hover{color:#fff}
+
+  @media(max-width:960px){
+    .hero-grid{grid-template-columns:1fr;gap:40px}
+    .phone-wrap{order:-1}
+    .features{grid-template-columns:1fr 1fr}
+    .split{grid-template-columns:1fr}
+    .langs{grid-template-columns:1fr}
+    .sec-grid{grid-template-columns:1fr 1fr}
+    .steps{grid-template-columns:1fr}
+    nav.links{display:none}
+    .burger{display:block}
+  }
+  @media(max-width:560px){
+    .features{grid-template-columns:1fr}
+    .sec-grid{grid-template-columns:1fr}
+    .nav-cta{display:none}
+    .download{padding:40px 20px}
+    .brand-logo svg{height:44px}
+    .brand-logo .brand-text b{font-size:1rem}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= SVG SPRITE (logo réutilisable) ================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe9a8"/>
+      <stop offset="45%" stop-color="#ffd166"/>
+      <stop offset="100%" stop-color="#b8860b"/>
+    </linearGradient>
+    <linearGradient id="goldGrad2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff3c4"/>
+      <stop offset="100%" stop-color="#c9962e"/>
+    </linearGradient>
+
+    <!-- Logo volant -->
+    <symbol id="steering" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="48" fill="none" stroke="url(#goldGrad)" stroke-width="10"/>
+      <circle cx="60" cy="60" r="10" fill="url(#goldGrad2)"/>
+      <circle cx="60" cy="60" r="4" fill="#1a1300"/>
+      <rect x="55" y="66" width="10" height="34" rx="5" fill="url(#goldGrad)"/>
+      <rect x="18" y="55" width="34" height="10" rx="5" fill="url(#goldGrad)"/>
+      <rect x="68" y="55" width="34" height="10" rx="5" fill="url(#goldGrad)"/>
+      <circle cx="30" cy="60" r="3.5" fill="#1a1300" opacity=".55"/>
+      <circle cx="90" cy="60" r="3.5" fill="#1a1300" opacity=".55"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ================= NAV ================= -->
+<header>
+  <div class="wrap nav">
+    <a class="brand-logo" href="#">
+      <svg viewBox="0 0 120 120"><use href="#steering"/></svg>
+      <span class="brand-text">
+        <b>BIG CARS</b>
+      </span>
+    </a>
+    <nav class="links">
+      <a href="#features" data-i18n="nav.features">Fonctionnalités</a>
+      <a href="#roles" data-i18n="nav.roles">Client / Admin</a>
+      <a href="#langues" data-i18n="nav.langs">Langues</a>
+      <a href="#securite" data-i18n="nav.security">Sécurité</a>
+      <a href="#telecharger" data-i18n="nav.download">Télécharger</a>
+    </nav>
+    <div class="nav-right">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="fr" class="active">FR</button>
+        <button type="button" data-lang="ar">AR</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <a class="wa-icon-btn" id="waNav" href="#" target="_blank" rel="noopener noreferrer" aria-label="Partager sur WhatsApp" title="Partager sur WhatsApp">
+        <svg viewBox="0 0 32 32" fill="currentColor"><path d="M16.04 3C9.4 3 4.04 8.36 4.04 15c0 2.12.56 4.18 1.62 6L4 29l8.2-1.6A11.94 11.94 0 0 0 16.04 27C22.68 27 28 21.64 28 15S22.68 3 16.04 3zm0 21.8c-1.84 0-3.64-.5-5.2-1.44l-.38-.22-4.86.94.96-4.74-.24-.4A9.75 9.75 0 0 1 6.24 15c0-5.4 4.4-9.8 9.8-9.8s9.76 4.4 9.76 9.8-4.36 9.8-9.76 9.8zm5.36-7.32c-.3-.16-1.76-.86-2.04-.96-.28-.1-.48-.16-.68.16-.2.3-.78.96-.96 1.16-.18.2-.36.22-.66.08-.3-.16-1.26-.46-2.4-1.48-.88-.78-1.48-1.76-1.66-2.06-.18-.3-.02-.46.12-.62.14-.14.3-.36.44-.54.14-.18.18-.3.28-.5.1-.2.04-.38-.02-.54-.06-.16-.68-1.64-.94-2.24-.24-.6-.5-.5-.68-.5h-.58c-.2 0-.52.08-.8.38-.28.3-1.04 1.02-1.04 2.48s1.06 2.88 1.2 3.08c.14.2 2.08 3.18 5.04 4.46.7.3 1.26.48 1.68.62.7.22 1.34.18 1.84.12.56-.08 1.76-.72 2-1.42.24-.7.24-1.28.18-1.42-.08-.14-.28-.22-.58-.38z"/></svg>
+      </a>
+      <a class="nav-cta" href="#telecharger" data-i18n="nav.cta">Télécharger</a>
+      <button class="burger" aria-label="Menu" aria-expanded="false">☰</button>
+    </div>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="badge"><span class="dot"></span> <span data-i18n="hero.badge">Application Android · Version 1.0</span></div>
+      <h1 data-i18n-html="hero.title">Gérez votre flotte <em>en toute simplicité</em></h1>
+      <p class="lead" data-i18n="hero.lead">BIG CARS suit vos véhicules, enregistre vos pleins, contrôle vos quotas de carburant, planifie la maintenance et vous connecte à l'administration — en français, arabe et anglais.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/DR-MST2017/bigcars/releases/latest/download/BIG_CARS.apk" download="BIG_CARS.apk" rel="noopener noreferrer" data-i18n="hero.cta1">⬇ Télécharger l'APK</a>
+        <button class="btn btn-wa" id="waHero" type="button">
+          <svg viewBox="0 0 32 32" fill="currentColor"><path d="M16.04 3C9.4 3 4.04 8.36 4.04 15c0 2.12.56 4.18 1.62 6L4 29l8.2-1.6A11.94 11.94 0 0 0 16.04 27C22.68 27 28 21.64 28 15S22.68 3 16.04 3z"/></svg>
+          <span data-i18n="hero.ctaWa">Partager sur WhatsApp</span>
+        </button>
+        <a class="btn btn-ghost" href="#features" data-i18n="hero.cta2">Découvrir les fonctionnalités</a>
+      </div>
+      <div class="meta">
+        <div><b data-i18n="hero.m1b">3 langues</b><span data-i18n="hero.m1s">FR · AR · EN</span></div>
+        <div><b data-i18n="hero.m2b">2 interfaces</b><span data-i18n="hero.m2s">Client & Admin</span></div>
+        <div><b data-i18n="hero.m3b">Synchronisé</b><span data-i18n="hero.m3s">Mise à jour instantanée</span></div>
+        <div><b data-i18n="hero.m4b">Gratuit</b><span data-i18n="hero.m4s">Android · iOS</span></div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="screen">
+          <div class="app-top">
+            <div class="app-title">BIG <span>CARS</span></div>
+            <div class="bell">🔔</div>
+          </div>
+          <div class="stat">
+            <div class="lbl" data-i18n="phone.quota">Quota carburant</div>
+            <div class="val">72% <small>· 360 / 500 L</small></div>
+            <div class="bar"><i></i></div>
+          </div>
+          <div class="stat">
+            <div class="lbl" data-i18n="phone.km">Kilométrage</div>
+            <div class="val">48 230 <small data-i18n="phone.kmunit">km</small></div>
+          </div>
+          <div class="mini-row">
+            <div class="mini"><div class="n">3</div><div class="t" data-i18n="phone.vehicles">Véhicules</div></div>
+            <div class="mini"><div class="n">2</div><div class="t" data-i18n="phone.alerts">Alertes</div></div>
+            <div class="mini"><div class="n">5</div><div class="t" data-i18n="phone.fills">Pleins</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow" data-i18n="feat.eyebrow">Fonctionnalités</div>
+      <h2 data-i18n="feat.title">Tout ce dont vous avez besoin pour votre flotte</h2>
+      <p data-i18n="feat.sub">Une application complète, pensée pour le terrain et l'administration.</p>
+    </div>
+    <div class="features">
+      <div class="card"><div class="ico">🚙</div><h3 data-i18n="feat.c1t">Suivi des véhicules</h3><p data-i18n="feat.c1d">Détails, kilométrage, type de carburant et historique complet de chaque véhicule.</p></div>
+      <div class="card"><div class="ico">⛽</div><h3 data-i18n="feat.c2t">Pleins de carburant</h3><p data-i18n="feat.c2d">Enregistrez prix total et litres (calcul automatique si non saisis). Historique avec photos.</p></div>
+      <div class="card"><div class="ico">📊</div><h3 data-i18n="feat.c3t">Quotas mensuels</h3><p data-i18n="feat.c3d">Suivi en litres et en montant, mis à jour après chaque plein, avec alerte quota bas.</p></div>
+      <div class="card"><div class="ico">🔧</div><h3 data-i18n="feat.c4t">Maintenance</h3><p data-i18n="feat.c4d">Planifiez l'entretien : vidange, chaîne de distribution, alertes à prévoir.</p></div>
+      <div class="card"><div class="ico">💬</div><h3 data-i18n="feat.c5t">Messagerie</h3><p data-i18n="feat.c5d">Échangez avec l'administrateur : texte, emojis, images et fichiers.</p></div>
+      <div class="card"><div class="ico">📍</div><h3 data-i18n="feat.c6t">Partage GPS</h3><p data-i18n="feat.c6d">Partage de position avec consentement explicite et transparent.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ROLES ================= -->
+<section id="roles">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow" data-i18n="roles.eyebrow">Deux interfaces</div>
+      <h2 data-i18n="roles.title">Client & Administrateur</h2>
+      <p data-i18n="roles.sub">Chaque utilisateur dispose d'un espace dédié, sécurisé et adapté à son rôle.</p>
+    </div>
+    <div class="split">
+      <div class="role">
+        <h3 data-i18n="roles.client">👤 Espace Client</h3>
+        <ul>
+          <li data-i18n="roles.c1">Inscription par email, validation par l'administrateur</li>
+          <li data-i18n="roles.c2">Consultation de ses véhicules</li>
+          <li data-i18n="roles.c3">Ajout des pleins et suivi du quota</li>
+          <li data-i18n="roles.c4">Historique carburant et maintenance</li>
+          <li data-i18n="roles.c5">Alertes quota bas et entretien</li>
+          <li data-i18n="roles.c6">Messagerie avec l'administration</li>
+          <li data-i18n="roles.c7">Partage de position GPS (consentement)</li>
+          <li data-i18n="roles.c8">Demande de supplément de carburant</li>
+        </ul>
+      </div>
+      <div class="role admin">
+        <h3 data-i18n="roles.admin">🛡️ Espace Administrateur</h3>
+        <ul>
+          <li data-i18n="roles.a1">Approbation, refus, suspension, réactivation</li>
+          <li data-i18n="roles.a2">Gestion de tous les véhicules et quotas</li>
+          <li data-i18n="roles.a3">Suivi des pleins et de la consommation</li>
+          <li data-i18n="roles.a4">Suivi de la maintenance et des alertes</li>
+          <li data-i18n="roles.a5">Messagerie avec les clients</li>
+          <li data-i18n="roles.a6">Visualisation des positions sur carte</li>
+          <li data-i18n="roles.a7">Notifications en temps réel</li>
+          <li data-i18n="roles.a8">Contrôle global de la flotte</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LANGUAGES ================= -->
+<section id="langues">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow" data-i18n="langs.eyebrow">Trilingue</div>
+      <h2 data-i18n="langs.title">Français · Arabe · Anglais</h2>
+      <p data-i18n="langs.sub">Interface adaptée à chaque langue, avec support RTL complet pour l'arabe.</p>
+    </div>
+    <div class="langs">
+      <div class="lang"><div class="flag">🇫🇷</div><h4 data-i18n="langs.fr">Français</h4><p data-i18n="langs.frd">Interface complète en français.</p></div>
+      <div class="lang"><div class="flag">🇹🇳</div><h4 data-i18n="langs.ar">العربية</h4><p data-i18n="langs.ard">واجهة كاملة بالعربية مع دعم RTL.</p></div>
+      <div class="lang"><div class="flag">🇬🇧</div><h4 data-i18n="langs.en">English</h4><p data-i18n="langs.end">Full English interface.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECURITY ================= -->
+<section id="securite">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow" data-i18n="sec.eyebrow">Points forts</div>
+      <h2 data-i18n="sec.title">Sécurisé, synchronisé, respectueux de la vie privée</h2>
+    </div>
+    <div class="sec-grid">
+      <div class="sec-item"><div class="ic">🔐</div><h4 data-i18n="sec.s1t">Compte sécurisé</h4><p data-i18n="sec.s1d">Rôles vérifiés et accès protégé pour chaque utilisateur.</p></div>
+      <div class="sec-item"><div class="ic">⚡</div><h4 data-i18n="sec.s2t">Mise à jour instantanée</h4><p data-i18n="sec.s2d">Les données sont synchronisées en temps réel entre les utilisateurs.</p></div>
+      <div class="sec-item"><div class="ic">💰</div><h4 data-i18n="sec.s3t">Économique</h4><p data-i18n="sec.s3d">Fonctionne sans infrastructure coûteuse.</p></div>
+      <div class="sec-item"><div class="ic">🛡️</div><h4 data-i18n="sec.s4t">Vie privée</h4><p data-i18n="sec.s4d">Suivi GPS transparent et soumis au consentement.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STEPS ================= -->
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow" data-i18n="steps.eyebrow">Installation</div>
+      <h2 data-i18n="steps.title">Installer BIG CARS en 3 étapes</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><h4 data-i18n="steps.s1t">Télécharger le fichier</h4><p data-i18n="steps.s1d">Choisissez APK (Android), AAB (Google Play) ou IPA (iOS/Mac) ci-dessous.</p></div>
+      <div class="step"><h4 data-i18n="steps.s2t">Autoriser l'installation</h4><p data-i18n="steps.s2d">Android : autorisez les sources inconnues. iOS : approuvez le profil développeur.</p></div>
+      <div class="step"><h4 data-i18n="steps.s3t">Ouvrir et installer</h4><p data-i18n="steps.s3d">Ouvrez le fichier téléchargé, puis suivez les instructions pour installer l'application.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DOWNLOAD ================= -->
+<section id="telecharger">
+  <div class="wrap">
+    <div class="download">
+      <div class="dl-logo">
+        <svg viewBox="0 0 120 120"><use href="#steering"/></svg>
+        <div class="dl-brand">
+          <b>BIG CARS</b>
+        </div>
+      </div>
+      <h2 data-i18n="dl.title">Prêt à gérer votre flotte ?</h2>
+      <p data-i18n="dl.sub">Téléchargez BIG CARS maintenant et commencez à suivre vos véhicules, vos pleins et votre maintenance.</p>
+      <div class="dl-actions">
+        <a class="dl-btn" href="https://github.com/DR-MST2017/bigcars/releases/latest/download/BIG_CARS.apk" download="BIG_CARS.apk" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="dl.btnApk">Télécharger BIG_CARS.apk</span>
+        </a>
+        <a class="dl-btn dl-btn-aab" href="https://github.com/DR-MST2017/bigcars/releases/latest/download/BIG_CARS.aab" download="BIG_CARS.aab" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="dl.btnAab">BIG_CARS.aab (Google Play)</span>
+        </a>
+        <a class="dl-btn dl-btn-ipa" href="https://github.com/DR-MST2017/bigcars/releases/latest/download/BIG_CARS.ipa" download="BIG_CARS.ipa" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="dl.btnIpa">BIG_CARS.ipa (iOS — Mac)</span>
+        </a>
+        <button class="dl-btn-wa" id="waDl" type="button">
+          <svg viewBox="0 0 32 32" fill="currentColor"><path d="M16.04 3C9.4 3 4.04 8.36 4.04 15c0 2.12.56 4.18 1.62 6L4 29l8.2-1.6A11.94 11.94 0 0 0 16.04 27C22.68 27 28 21.64 28 15S22.68 3 16.04 3z"/></svg>
+          <span data-i18n="dl.btnWa">Partager sur WhatsApp</span>
+        </button>
+      </div>
+      <p class="dl-note">
+        <span data-i18n="dl.note">Fichiers :</span>
+        <code>BIG_CARS.apk</code> · <code>BIG_CARS.aab</code> · <code>BIG_CARS.ipa</code>
+        · <span data-i18n="dl.note2">Android 6.0+ · iOS 13+ · Gratuit</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap foot">
+    <p data-i18n="footer.copy">© 2026 BIG CARS — Gestion de flotte automobile.</p>
+    <div>
+      <a href="#features" data-i18n="nav.features">Fonctionnalités</a>
+      <a href="#telecharger" data-i18n="nav.download">Télécharger</a>
+      <a href="#securite" data-i18n="nav.security">Sécurité</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   URL DES FICHIERS
+   ============================================================ */
+const FILES = {
+  apk: "https://github.com/DR-MST2017/bigcars/releases/latest/download/BIG_CARS.apk",
+  aab: "https://github.com/DR-MST2017/bigcars/releases/latest/download/BIG_CARS.aab",
+  ipa: "https://github.com/DR-MST2017/bigcars/releases/latest/download/BIG_CARS.ipa"
+};
+
+function getAbsoluteUrl(path){
+  try{ return new URL(path, window.location.href).href; }
+  catch(e){ return path; }
+}
+
+const WA_MESSAGES = {
+  fr: "📱 Téléchargez BIG CARS (application Android / iOS) directement ici : ",
+  ar: "📱 حمّل تطبيق BIG CARS (أندرويد / iOS) مباشرة من هنا: ",
+  en: "📱 Download BIG CARS (Android / iOS app) directly here: "
+};
+
+let currentLang = "fr";
+
+function buildWhatsAppUrl(){
+  const apk = getAbsoluteUrl(FILES.apk);
+  const msg = (WA_MESSAGES[currentLang] || WA_MESSAGES.fr) + apk;
+  return "https://wa.me/?text=" + encodeURIComponent(msg);
+}
+
+function refreshWhatsAppLinks(){
+  const url = buildWhatsAppUrl();
+  const nav = document.getElementById("waNav");
+  if(nav) nav.href = url;
+  ["waHero","waDl"].forEach(id => {
+    const btn = document.getElementById(id);
+    if(!btn) return;
+    btn.onclick = () => {
+      const w = window.open(url, "_blank");
+      if(w) w.opener = null;
+    };
+  });
+}
+
+/* ============================================================
+   TRADUCTIONS
+   ============================================================ */
+const I18N = {
+  fr: {
+    "nav.features":"Fonctionnalités","nav.roles":"Client / Admin","nav.langs":"Langues",
+    "nav.security":"Sécurité","nav.download":"Télécharger","nav.cta":"Télécharger",
+    "hero.badge":"Application Android & iOS · Version 1.0",
+    "hero.title":"Gérez votre flotte <em>en toute simplicité</em>",
+    "hero.lead":"BIG CARS suit vos véhicules, enregistre vos pleins, contrôle vos quotas de carburant, planifie la maintenance et vous connecte à l'administration — en français, arabe et anglais.",
+    "hero.cta1":"⬇ Télécharger l'APK","hero.cta2":"Découvrir les fonctionnalités",
+    "hero.ctaWa":"Partager sur WhatsApp",
+    "hero.m1b":"3 langues","hero.m1s":"FR · AR · EN",
+    "hero.m2b":"2 interfaces","hero.m2s":"Client & Admin",
+    "hero.m3b":"Synchronisé","hero.m3s":"Mise à jour instantanée",
+    "hero.m4b":"Gratuit","hero.m4s":"Android · iOS",
+    "phone.quota":"Quota carburant","phone.km":"Kilométrage","phone.kmunit":"km",
+    "phone.vehicles":"Véhicules","phone.alerts":"Alertes","phone.fills":"Pleins",
+    "feat.eyebrow":"Fonctionnalités","feat.title":"Tout ce dont vous avez besoin pour votre flotte",
+    "feat.sub":"Une application complète, pensée pour le terrain et l'administration.",
+    "feat.c1t":"Suivi des véhicules","feat.c1d":"Détails, kilométrage, type de carburant et historique complet de chaque véhicule.",
+    "feat.c2t":"Pleins de carburant","feat.c2d":"Enregistrez prix total et litres (calcul automatique si non saisis). Historique avec photos.",
+    "feat.c3t":"Quotas mensuels","feat.c3d":"Suivi en litres et en montant, mis à jour après chaque plein, avec alerte quota bas.",
+    "feat.c4t":"Maintenance","feat.c4d":"Planifiez l'entretien : vidange, chaîne de distribution, alertes à prévoir.",
+    "feat.c5t":"Messagerie","feat.c5d":"Échangez avec l'administrateur : texte, emojis, images et fichiers.",
+    "feat.c6t":"Partage GPS","feat.c6d":"Partage de position avec consentement explicite et transparent.",
+    "roles.eyebrow":"Deux interfaces","roles.title":"Client & Administrateur",
+    "roles.sub":"Chaque utilisateur dispose d'un espace dédié, sécurisé et adapté à son rôle.",
+    "roles.client":"👤 Espace Client","roles.admin":"🛡️ Espace Administrateur",
+    "roles.c1":"Inscription par email, validation par l'administrateur",
+    "roles.c2":"Consultation de ses véhicules",
+    "roles.c3":"Ajout des pleins et suivi du quota",
+    "roles.c4":"Historique carburant et maintenance",
+    "roles.c5":"Alertes quota bas et entretien",
+    "roles.c6":"Messagerie avec l'administration",
+    "roles.c7":"Partage de position GPS (consentement)",
+    "roles.c8":"Demande de supplément de carburant",
+    "roles.a1":"Approbation, refus, suspension, réactivation",
+    "roles.a2":"Gestion de tous les véhicules et quotas",
+    "roles.a3":"Suivi des pleins et de la consommation",
+    "roles.a4":"Suivi de la maintenance et des alertes",
+    "roles.a5":"Messagerie avec les clients",
+    "roles.a6":"Visualisation des positions sur carte",
+    "roles.a7":"Notifications en temps réel",
+    "roles.a8":"Contrôle global de la flotte",
+    "langs.eyebrow":"Trilingue","langs.title":"Français · Arabe · Anglais",
+    "langs.sub":"Interface adaptée à chaque langue, avec support RTL complet pour l'arabe.",
+    "langs.fr":"Français","langs.frd":"Interface complète en français.",
+    "langs.ar":"العربية","langs.ard":"واجهة كاملة بالعربية مع دعم RTL.",
+    "langs.en":"English","langs.end":"Full English interface.",
+    "sec.eyebrow":"Points forts","sec.title":"Sécurisé, synchronisé, respectueux de la vie privée",
+    "sec.s1t":"Compte sécurisé","sec.s1d":"Rôles vérifiés et accès protégé pour chaque utilisateur.",
+    "sec.s2t":"Mise à jour instantanée","sec.s2d":"Les données sont synchronisées en temps réel entre les utilisateurs.",
+    "sec.s3t":"Économique","sec.s3d":"Fonctionne sans infrastructure coûteuse.",
+    "sec.s4t":"Vie privée","sec.s4d":"Suivi GPS transparent et soumis au consentement.",
+    "steps.eyebrow":"Installation","steps.title":"Installer BIG CARS en 3 étapes",
+    "steps.s1t":"Télécharger le fichier","steps.s1d":"Choisissez APK (Android), AAB (Google Play) ou IPA (iOS/Mac) ci-dessous.",
+    "steps.s2t":"Autoriser l'installation","steps.s2d":"Android : autorisez les sources inconnues. iOS : approuvez le profil développeur.",
+    "steps.s3t":"Ouvrir et installer","steps.s3d":"Ouvrez le fichier téléchargé, puis suivez les instructions pour installer l'application.",
+    "dl.title":"Prêt à gérer votre flotte ?",
+    "dl.sub":"Téléchargez BIG CARS maintenant et commencez à suivre vos véhicules, vos pleins et votre maintenance.",
+    "dl.btnApk":"Télécharger BIG_CARS.apk",
+    "dl.btnAab":"BIG_CARS.aab (Google Play)",
+    "dl.btnIpa":"BIG_CARS.ipa (iOS — Mac)",
+    "dl.btnWa":"Partager sur WhatsApp",
+    "dl.note":"Fichiers :","dl.note2":"Android 6.0+ · iOS 13+ · Gratuit",
+    "footer.copy":"© 2026 BIG CARS — Gestion de flotte automobile."
+  },
+  ar: {
+    "nav.features":"المميزات","nav.roles":"العميل / المشرف","nav.langs":"اللغات",
+    "nav.security":"الأمان","nav.download":"تحميل","nav.cta":"تحميل",
+    "hero.badge":"تطبيق أندرويد و iOS · الإصدار 1.0",
+    "hero.title":"أدر أسطولك <em>بكل سهولة</em>",
+    "hero.lead":"يتيح تطبيق BIG CARS متابعة مركباتك، وتسجيل عمليات التزود بالوقود، ومراقبة الحصص الشهرية، وجدولة الصيانة، والتواصل مع الإدارة — بالعربية والفرنسية والإنجليزية.",
+    "hero.cta1":"⬇ تحميل التطبيق","hero.cta2":"اكتشف المميزات",
+    "hero.ctaWa":"شارك على واتساب",
+    "hero.m1b":"3 لغات","hero.m1s":"FR · AR · EN",
+    "hero.m2b":"واجهتان","hero.m2s":"العميل والمشرف",
+    "hero.m3b":"متزامن","hero.m3s":"تحديث فوري",
+    "hero.m4b":"مجاني","hero.m4s":"أندرويد · iOS",
+    "phone.quota":"حصة الوقود","phone.km":"عداد المسافة","phone.kmunit":"كم",
+    "phone.vehicles":"مركبات","phone.alerts":"تنبيهات","phone.fills":"تعبئات",
+    "feat.eyebrow":"المميزات","feat.title":"كل ما تحتاجه لإدارة أسطولك",
+    "feat.sub":"تطبيق متكامل، مصمم للميدان والإدارة.",
+    "feat.c1t":"متابعة المركبات","feat.c1d":"التفاصيل، عداد المسافة، نوع الوقود والسجل الكامل لكل مركبة.",
+    "feat.c2t":"تعبئات الوقود","feat.c2d":"سجّل السعر الإجمالي واللترات (حساب تلقائي عند عدم الإدخال). سجل مع صور.",
+    "feat.c3t":"الحصص الشهرية","feat.c3d":"متابعة باللترات والمبلغ، تُحدَّث بعد كل تعبئة، مع تنبيه انخفاض الحصة.",
+    "feat.c4t":"الصيانة","feat.c4d":"جدولة الصيانة: تغيير الزيت، سلسلة التوقيت، تنبيهات مسبقة.",
+    "feat.c5t":"المراسلة","feat.c5d":"تواصل مع المشرف: نصوص، رموز تعبيرية، صور وملفات.",
+    "feat.c6t":"مشاركة الموقع","feat.c6d":"مشاركة الموقع بموافقة صريحة وشفافة.",
+    "roles.eyebrow":"واجهتان","roles.title":"العميل والمشرف",
+    "roles.sub":"لكل مستخدم مساحة مخصصة وآمنة تناسب دوره.",
+    "roles.client":"👤 مساحة العميل","roles.admin":"🛡️ مساحة المشرف",
+    "roles.c1":"التسجيل بالبريد الإلكتروني ثم التحقق من قبل المشرف",
+    "roles.c2":"الاطلاع على مركباته",
+    "roles.c3":"إضافة التعبئات ومتابعة الحصة",
+    "roles.c4":"سجل الوقود والصيانة",
+    "roles.c5":"تنبيهات انخفاض الحصة والصيانة",
+    "roles.c6":"المراسلة مع الإدارة",
+    "roles.c7":"مشاركة الموقع (بموافقة)",
+    "roles.c8":"طلب حصة إضافية من الوقود",
+    "roles.a1":"الموافقة، الرفض، التعليق وإعادة التفعيل",
+    "roles.a2":"إدارة جميع المركبات والحصص",
+    "roles.a3":"متابعة التعبئات والاستهلاك",
+    "roles.a4":"متابعة الصيانة والتنبيهات",
+    "roles.a5":"المراسلة مع العملاء",
+    "roles.a6":"عرض المواقع على الخريطة",
+    "roles.a7":"إشعارات في الوقت الفعلي",
+    "roles.a8":"التحكم الشامل في الأسطول",
+    "langs.eyebrow":"ثلاث لغات","langs.title":"الفرنسية · العربية · الإنجليزية",
+    "langs.sub":"واجهة متكيفة مع كل لغة، مع دعم كامل للاتجاه من اليمين إلى اليسار.",
+    "langs.fr":"Français","langs.frd":"واجهة كاملة بالفرنسية.",
+    "langs.ar":"العربية","langs.ard":"واجهة كاملة بالعربية مع دعم RTL.",
+    "langs.en":"English","langs.end":"واجهة كاملة بالإنجليزية.",
+    "sec.eyebrow":"نقاط القوة","sec.title":"آمن، متزامن، ويحترم الخصوصية",
+    "sec.s1t":"حساب آمن","sec.s1d":"أدوار موثّقة ووصول محمي لكل مستخدم.",
+    "sec.s2t":"تحديث فوري","sec.s2d":"البيانات متزامنة في الوقت الفعلي بين المستخدمين.",
+    "sec.s3t":"اقتصادي","sec.s3d":"يعمل دون بنية تحتية مكلفة.",
+    "sec.s4t":"الخصوصية","sec.s4d":"تتبع الموقع شفاف ومرهون بالموافقة.",
+    "steps.eyebrow":"التثبيت","steps.title":"ثبّت BIG CARS في 3 خطوات",
+    "steps.s1t":"تحميل الملف","steps.s1d":"اختر APK (أندرويد) أو AAB (Google Play) أو IPA (iOS/Mac) أدناه.",
+    "steps.s2t":"السماح بالتثبيت","steps.s2d":"أندرويد: اسمح بالمصادر غير المعروفة. iOS: وافق على ملف المطور.",
+    "steps.s3t":"افتح وثبّت","steps.s3d":"افتح الملف الذي تم تنزيله ثم اتبع التعليمات لتثبيت التطبيق.",
+    "dl.title":"هل أنت مستعد لإدارة أسطولك؟",
+    "dl.sub":"حمّل BIG CARS الآن وابدأ بمتابعة مركباتك وتعبئاتك وصيانتها.",
+    "dl.btnApk":"تحميل BIG_CARS.apk",
+    "dl.btnAab":"BIG_CARS.aab (Google Play)",
+    "dl.btnIpa":"BIG_CARS.ipa (iOS — Mac)",
+    "dl.btnWa":"شارك على واتساب",
+    "dl.note":"الملفات:","dl.note2":"أندرويد 6.0+ · iOS 13+ · مجاني",
+    "footer.copy":"© 2026 BIG CARS — إدارة أسطول السيارات."
+  },
+  en: {
+    "nav.features":"Features","nav.roles":"Client / Admin","nav.langs":"Languages",
+    "nav.security":"Security","nav.download":"Download","nav.cta":"Download",
+    "hero.badge":"Android & iOS app · Version 1.0",
+    "hero.title":"Manage your fleet <em>effortlessly</em>",
+    "hero.lead":"BIG CARS tracks your vehicles, records fuel fill-ups, monitors monthly quotas, schedules maintenance and connects you to the administration — in French, Arabic and English.",
+    "hero.cta1":"⬇ Download APK","hero.cta2":"Explore features",
+    "hero.ctaWa":"Share on WhatsApp",
+    "hero.m1b":"3 languages","hero.m1s":"FR · AR · EN",
+    "hero.m2b":"2 interfaces","hero.m2s":"Client & Admin",
+    "hero.m3b":"Synced","hero.m3s":"Instant updates",
+    "hero.m4b":"Free","hero.m4s":"Android · iOS",
+    "phone.quota":"Fuel quota","phone.km":"Mileage","phone.kmunit":"km",
+    "phone.vehicles":"Vehicles","phone.alerts":"Alerts","phone.fills":"Fill-ups",
+    "feat.eyebrow":"Features","feat.title":"Everything you need for your fleet",
+    "feat.sub":"A complete app, designed for the field and administration.",
+    "feat.c1t":"Vehicle tracking","feat.c1d":"Details, mileage, fuel type and full history of each vehicle.",
+    "feat.c2t":"Fuel fill-ups","feat.c2d":"Record total price and liters (auto-calculated if omitted). History with photos.",
+    "feat.c3t":"Monthly quotas","feat.c3d":"Tracked in liters and amount, updated after each fill-up, with low-quota alerts.",
+    "feat.c4t":"Maintenance","feat.c4d":"Schedule servicing: oil change, timing belt, upcoming alerts.",
+    "feat.c5t":"Messaging","feat.c5d":"Chat with the administrator: text, emojis, images and files.",
+    "feat.c6t":"GPS sharing","feat.c6d":"Location sharing with explicit, transparent consent.",
+    "roles.eyebrow":"Two interfaces","roles.title":"Client & Administrator",
+    "roles.sub":"Each user gets a dedicated, secure space tailored to their role.",
+    "roles.client":"👤 Client area","roles.admin":"🛡️ Administrator area",
+    "roles.c1":"Email sign-up, approved by the administrator",
+    "roles.c2":"View their vehicles",
+    "roles.c3":"Add fill-ups and track quota",
+    "roles.c4":"Fuel and maintenance history",
+    "roles.c5":"Low-quota and servicing alerts",
+    "roles.c6":"Chat with the administration",
+    "roles.c7":"GPS location sharing (consent)",
+    "roles.c8":"Request extra fuel",
+    "roles.a1":"Approve, reject, suspend, reactivate",
+    "roles.a2":"Manage all vehicles and quotas",
+    "roles.a3":"Track fill-ups and consumption",
+    "roles.a4":"Track maintenance and alerts",
+    "roles.a5":"Chat with clients",
+    "roles.a6":"View positions on a map",
+    "roles.a7":"Real-time notifications",
+    "roles.a8":"Full fleet control",
+    "langs.eyebrow":"Trilingual","langs.title":"French · Arabic · English",
+    "langs.sub":"Interface adapted to each language, with full RTL support for Arabic.",
+    "langs.fr":"Français","langs.frd":"Full French interface.",
+    "langs.ar":"العربية","langs.ard":"Full Arabic interface with RTL support.",
+    "langs.en":"English","langs.end":"Full English interface.",
+    "sec.eyebrow":"Highlights","sec.title":"Secure, synced, privacy-friendly",
+    "sec.s1t":"Secure account","sec.s1d":"Verified roles and protected access for each user.",
+    "sec.s2t":"Instant updates","sec.s2d":"Data is synced in real time between users.",
+    "sec.s3t":"Cost-effective","sec.s3d":"Runs without expensive infrastructure.",
+    "sec.s4t":"Privacy","sec.s4d":"Transparent, consent-based GPS tracking.",
+    "steps.eyebrow":"Installation","steps.title":"Install BIG CARS in 3 steps",
+    "steps.s1t":"Download the file","steps.s1d":"Choose APK (Android), AAB (Google Play) or IPA (iOS/Mac) below.",
+    "steps.s2t":"Allow installation","steps.s2d":"Android: allow unknown sources. iOS: trust the developer profile.",
+    "steps.s3t":"Open and install","steps.s3d":"Open the downloaded file and follow the instructions to install the app.",
+    "dl.title":"Ready to manage your fleet?",
+    "dl.sub":"Download BIG CARS now and start tracking your vehicles, fill-ups and maintenance.",
+    "dl.btnApk":"Download BIG_CARS.apk",
+    "dl.btnAab":"BIG_CARS.aab (Google Play)",
+    "dl.btnIpa":"BIG_CARS.ipa (iOS — Mac)",
+    "dl.btnWa":"Share on WhatsApp",
+    "dl.note":"Files:","dl.note2":"Android 6.0+ · iOS 13+ · Free",
+    "footer.copy":"© 2026 BIG CARS — Fleet management."
+  }
+};
+
+const SUPPORTED = ["fr","ar","en"];
+const html = document.documentElement;
+
+function applyLang(lang){
+  if(!SUPPORTED.includes(lang)) lang = "fr";
+  currentLang = lang;
+
+  html.setAttribute("lang", lang);
+  html.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+  const dict = I18N[lang];
+
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if(dict[key] !== undefined) el.textContent = dict[key];
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => {
+    const key = el.getAttribute("data-i18n-html");
+    if(dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+
+  const meta = document.querySelector('meta[name="description"]');
+  if(meta){
+    if(lang === "fr") meta.setAttribute("content","BIG CARS : application Android et iOS de gestion de flotte.");
+    if(lang === "ar") meta.setAttribute("content","BIG CARS: تطبيق أندرويد و iOS لإدارة أسطول السيارات.");
+    if(lang === "en") meta.setAttribute("content","BIG CARS: Android and iOS fleet management app.");
+  }
+
+  document.querySelectorAll(".lang-switch button").forEach(b => {
+    b.classList.toggle("active", b.dataset.lang === lang);
+  });
+
+  refreshWhatsAppLinks();
+  try{ localStorage.setItem("bigcars_lang", lang); }catch(e){}
+}
+
+(function(){
+  const params = new URLSearchParams(location.search);
+  const urlLang = params.get("lang");
+  let saved = null;
+  try{ saved = localStorage.getItem("bigcars_lang"); }catch(e){}
+  const navLang = (navigator.language || "fr").slice(0,2).toLowerCase();
+
+  let initial = "fr";
+  if(urlLang && SUPPORTED.includes(urlLang)) initial = urlLang;
+  else if(saved && SUPPORTED.includes(saved)) initial = saved;
+  else if(SUPPORTED.includes(navLang)) initial = navLang;
+
+  applyLang(initial);
+
+  document.querySelectorAll(".lang-switch button").forEach(btn => {
+    btn.addEventListener("click", () => applyLang(btn.dataset.lang));
+  });
+
+  const burger = document.querySelector(".burger");
+  const links = document.querySelector("nav.links");
+  burger.addEventListener("click", () => {
+    const open = links.style.display === "flex";
+    links.style.display = open ? "none" : "flex";
+    burger.setAttribute("aria-expanded", String(!open));
+    Object.assign(links.style,{
+      position:"absolute",top:"76px",left:"0",right:"0",
+      flexDirection:"column",background:"rgba(11,16,32,.98)",
+      padding:"20px 24px",gap:"16px",
+      borderBottom:"1px solid rgba(255,255,255,.08)"
+    });
+  });
+})();
+</script>
+</body>
+</html>
